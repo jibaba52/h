@@ -1,5 +1,4 @@
 --// ESP + Auto Server Hopper (persistent across hops)
---// EDUCATIONAL USE ONLY (anti-cheat testing)
 
 -- CONFIG
 local TARGET_PETS = {
@@ -90,12 +89,12 @@ Players.LocalPlayer.OnTeleport:Connect(function(State)
         if syn and syn.queue_on_teleport then
             syn.queue_on_teleport([[
                 task.wait(2)
-                loadstring(game:HttpGet("YOUR_SCRIPT_URL_HERE"))()
+                loadstring(game:HttpGet("https://raw.githubusercontent.com/jibaba52/h/refs/heads/main/dwada"))()
             ]])
         elseif queue_on_teleport then
             queue_on_teleport([[
                 task.wait(2)
-                loadstring(game:HttpGet("YOUR_SCRIPT_URL_HERE"))()
+                loadstring(game:HttpGet("https://raw.githubusercontent.com/jibaba52/h/refs/heads/main/dwada"))()
             ]])
         end
     end
