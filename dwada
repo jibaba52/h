@@ -1,0 +1,105 @@
+--// ESP + Auto Server Hopper (persistent across hops)
+--// EDUCATIONAL USE ONLY (anti-cheat testing)
+
+-- CONFIG
+local TARGET_PETS = {
+    ["Garama and Madundung"] = true,
+    ["Graipuss Medussi"] = true,
+    ["La Grande Combinasion"] = true,
+}
+
+local HOP_DELAY = 2 -- seconds between hops
+
+-- SERVICES
+local HttpService = game:GetService("HttpService")
+local TeleportService = game:GetService("TeleportService")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Player = Players.LocalPlayer
+local PlaceId = game.PlaceId
+
+-- FLAG
+local Found = false
+
+-- ESP FUNCTION
+local function addESP(obj)
+    if obj:FindFirstChild("ESP") then return end
+    local part = obj:FindFirstChildWhichIsA("BasePart")
+    if not part then return end
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Name = "ESP"
+    billboard.Adornee = part
+    billboard.Size = UDim2.new(0, 200, 0, 50)
+    billboard.AlwaysOnTop = true
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.new(1, 0, 1, 0)
+    label.BackgroundTransparency = 1
+    label.Text = obj.Name
+    label.TextColor3 = Color3.fromRGB(0, 255, 0)
+    label.TextScaled = true
+    label.Parent = billboard
+
+    billboard.Parent = obj
+end
+
+-- CHECK FUNCTION
+local function CheckForTargets()
+    local found = {}
+    for _, obj in ipairs(workspace:GetDescendants()) do
+        if TARGET_PETS[obj.Name] then
+            addESP(obj)
+            found[obj.Name] = true
+        end
+    end
+    for name in pairs(TARGET_PETS) do
+        if not found[name] then
+            return false
+        end
+    end
+    return true
+end
+
+-- SERVER HOP LOOP
+local function HopServers()
+    while not Found do
+        if CheckForTargets() then
+            warn("✅ Found all target pets in this server!")
+            Found = true
+            break
+        else
+            warn("❌ Pets not found, hopping to next server...")
+            local servers = HttpService:JSONDecode(game:HttpGet(
+                "https://games.roblox.com/v1/games/"..PlaceId.."/servers/Public?sortOrder=Asc&limit=100"
+            ))
+            for _, server in ipairs(servers.data) do
+                if server.playing < server.maxPlayers then
+                    TeleportService:TeleportToPlaceInstance(PlaceId, server.id, Player)
+                    task.wait(HOP_DELAY)
+                    break
+                end
+            end
+        end
+    end
+end
+
+-- RELOAD SCRIPT AFTER TELEPORT (executor feature)
+Players.LocalPlayer.OnTeleport:Connect(function(State)
+    if State == Enum.TeleportState.InProgress then
+        if syn and syn.queue_on_teleport then
+            syn.queue_on_teleport([[
+                task.wait(2)
+                loadstring(game:HttpGet("YOUR_SCRIPT_URL_HERE"))()
+            ]])
+        elseif queue_on_teleport then
+            queue_on_teleport([[
+                task.wait(2)
+                loadstring(game:HttpGet("YOUR_SCRIPT_URL_HERE"))()
+            ]])
+        end
+    end
+end)
+
+-- RUN
+task.spawn(HopServers)
